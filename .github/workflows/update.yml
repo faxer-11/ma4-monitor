@@ -1,0 +1,33 @@
+name: Update TWSE & TPEx MA4 Structure
+
+on:
+  schedule:
+    # 週一至週五 UTC 12:00 = 台灣時間 20:00（上市櫃盤後資料均已完整入庫）
+    - cron: "0 12 * * 1-5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-ma4:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Fetch TWSE & TPEx closes and calculate MA5/10/20/60
+        run: python fetch_twse_tpex_ma4.py
+
+      - name: Commit and push updated files
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add data.json prices_history.json 2>/dev/null || git add data.json
+          git diff --cached --quiet || git commit -m "chore: auto update TWSE+TPEx MA4 data"
+          git push
